@@ -11,6 +11,8 @@ import {
   type Tulip,
   type TulipSlot,
 } from "../../../lib/tulipPatch.js";
+import type { Season } from "../../../lib/season.js";
+import { SNOW_COLORS } from "./SnowCap.js";
 import { TULIP_COLORS } from "./Tulip.js";
 
 /** Third click is the payoff, so it plants whatever is left. */
@@ -55,6 +57,18 @@ const TEASE: Timing = {
 };
 const REVEAL: Timing = {
   heightRange: [0.4, 0.62],
+  durationRange: [3.2, 4.4],
+  stagger: 0.11,
+};
+
+/** Snow sits lower than a bloom: a wide, shallow cap rather than a stem. */
+const SNOW_TEASE: Timing = {
+  heightRange: [0.16, 0.24],
+  durationRange: [2.4, 3.1],
+  stagger: 0.18,
+};
+const SNOW_REVEAL: Timing = {
+  heightRange: [0.18, 0.28],
   durationRange: [3.2, 4.4],
   stagger: 0.11,
 };
@@ -285,7 +299,10 @@ function pickRandom<T>(items: readonly T[], count: number): T[] {
   return pool.slice(0, count);
 }
 
-export function useTulipEgg(ceilingRef?: RefObject<HTMLElement | null>) {
+export function useTulipEgg(
+  season: Season,
+  ceilingRef?: RefObject<HTMLElement | null>,
+) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   // useReducedMotion returns null when the preference can't be determined;
@@ -371,7 +388,7 @@ export function useTulipEgg(ceilingRef?: RefObject<HTMLElement | null>) {
     const { capHeight } = typeMetrics(title);
     const batch = createPatch({
       slots,
-      colors: TULIP_COLORS,
+      colors: season === "winter" ? SNOW_COLORS : TULIP_COLORS,
       heightRange: [
         capHeight * timing.heightRange[0],
         capHeight * timing.heightRange[1],
@@ -394,7 +411,7 @@ export function useTulipEgg(ceilingRef?: RefObject<HTMLElement | null>) {
       plantedRef.current.clear();
       clearTimerRef.current = null;
     }, lifetime);
-  }, []);
+  }, [season]);
 
   const handleDotClick = useCallback(() => {
     const section = sectionRef.current;
@@ -415,7 +432,7 @@ export function useTulipEgg(ceilingRef?: RefObject<HTMLElement | null>) {
     let fresh = slots.filter((slot) => !plantedRef.current.has(slot.key));
     if (fresh.length === 0) {
       // Every letter already has one: start the bed again from scratch, rather
-      // than stacking a second flower on the same spot.
+      // than stacking a second decoration on the same spot.
       setTulips([]);
       plantedRef.current.clear();
       fresh = slots;
@@ -423,6 +440,8 @@ export function useTulipEgg(ceilingRef?: RefObject<HTMLElement | null>) {
 
     const revealing =
       seenRef.current || clicksRef.current + 1 >= CLICKS_TO_REVEAL;
+    const revealTiming = season === "winter" ? SNOW_REVEAL : REVEAL;
+    const teaseTiming = season === "winter" ? SNOW_TEASE : TEASE;
     const chosen = revealing
       ? fresh
       : pickRandom(fresh, LETTERS_PER_CLICK[clicksRef.current] ?? 3);
@@ -432,14 +451,18 @@ export function useTulipEgg(ceilingRef?: RefObject<HTMLElement | null>) {
     if (revealing) {
       clicksRef.current = 0;
       seenRef.current = true;
-      setAnnouncement("A tulip comes up behind every letter of the title.");
-      launch(chosen, REVEAL);
+      setAnnouncement(
+        season === "winter"
+          ? "Snow settles on every letter of the title."
+          : "A tulip comes up behind every letter of the title.",
+      );
+      launch(chosen, revealTiming);
       return;
     }
 
     clicksRef.current += 1;
-    launch(chosen, TEASE);
-  }, [ceilingRef, launch]);
+    launch(chosen, teaseTiming);
+  }, [ceilingRef, launch, season]);
 
   return {
     sectionRef,

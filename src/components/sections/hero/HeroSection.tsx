@@ -22,7 +22,7 @@ export function HeroSection({ season }: HeroSectionProps) {
     announcement,
     dotPose,
     handleDotClick,
-  } = useTulipEgg(eyebrowRef);
+  } = useTulipEgg(season, eyebrowRef);
 
   return (
     <section
@@ -31,8 +31,8 @@ export function HeroSection({ season }: HeroSectionProps) {
       className="hero-section relative min-h-svh flex flex-col items-center justify-center px-4"
       aria-label="Introduction"
     >
-      {/* Rendered over the text below, so no flower is clipped by a letter. */}
-      <TulipPatch tulips={tulips} />
+      {/* Rendered over the text below, so no bloom is clipped by a letter. */}
+      <TulipPatch tulips={tulips} season={season} />
 
       <div className="hero-grid container-main grid lg:grid-cols-2 gap-12 lg:gap-8 items-center">
         {/* Text */}
